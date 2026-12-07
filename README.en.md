@@ -1,10 +1,10 @@
 # dsh-subagent-rescue
 
-When a subagent runs out of quota mid-task, re-delegating buys its context a second time. This plugin keeps it in its own session and continues on another provider/model.
+When a subagent runs out of quota mid-task, re-delegating redoes the work it already did — and not necessarily correctly. This plugin keeps it in its own session and continues on another provider/model.
 
 ## Why it exists
 
-A subagent may already have read dozens of files, made hundreds of tool calls and written half of a ledger — and then the plan quota runs out, the upstream stops answering, or the model is retired. Re-delegating pays for the same context again, and the fresh child has to guess what the half-written artifacts are for.
+A subagent may already have read dozens of files, made hundreds of tool calls and written half of a ledger — and then the plan quota runs out, the upstream stops answering, or the model is retired. Re-delegating redoes that work: the same files are read again, the same conclusions are reached again, and the fresh child has to guess how to continue from half-written artifacts.
 
 Rescue does not start over: it continues the same session on another provider/model. What it read, what it concluded, the parent/child registration and the `send_message` channel all stay; only new requests are billed on the new model.
 
