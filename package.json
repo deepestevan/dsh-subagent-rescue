@@ -42,5 +42,13 @@
     "client": {
       "platform": "web"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepestevan/dsh-subagent-rescue.git"
+  },
+  "homepage": "https://github.com/deepestevan/dsh-subagent-rescue#readme",
+  "bugs": {
+    "url": "https://github.com/deepestevan/dsh-subagent-rescue/issues"
   }
 }
