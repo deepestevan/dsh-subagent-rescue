@@ -1,16 +1,18 @@
 # dsh-subagent-rescue
 
-给已经中断的子代理换 provider/model 继续跑，并在子代理会话里提供与主会话一致的模型选择器。
+子代理跑到一半撞上额度上限时，重新委派等于把它读过的东西再买一遍。这个插件让它留在原会话里，换一个 provider/model 接着跑。
+
+## 为什么需要它
+
+一个子代理可能已经读了几十个文件、调了几百次工具、把结论写进了半成品的台账，然后套餐额度用完了、上游连不上了、或者模型被下线了。这时重新派一个子代理，你要为同一份上下文再付一遍 token；新代理还会对着半成品文件猜“这些是谁做的、要不要重做”。
+
+抢救不重来：换 provider/model，在原会话里接着跑。读过的东西、推出的结论、父子注册和 `send_message` 通道都还在，只有新请求按新模型计费。
 
 ## 它做什么
 
-- **抢救**：子代理因为额度耗尽、上游不可达、429 或超时结束后，用另一个 provider/model 在它自己的会话里接着做。已经读过的文件、已经推出的结论、上下文都留着，父子注册也留着（`send_message` 照常可用）。
-- **模型选择**：子代理会话输入框右侧的模型控件。选中只记录路由，不发送、也不激活，下一次运行时才生效。
-- **切换提醒**：子代理下一次请求会在历史里看到一行 `[model changed: …]`，知道上面的内容出自另一个模型。
-
-## 兼容性
-
-在 dsh 0.2.2-rc.5 上验证。依赖四处宿主行为：`subagents.requireManager().materialize`、`manager.submitMaterialized`、`agent.model.select`、`model/selection` 事件。升级 rc 之后先跑 `node test/run-all.mjs`，再用 `/subagent-rescue <id> --dry-run` 自检。
+- **抢救**：把中断的子代理在原会话里换一个 provider/model 续跑。
+- **在会话里换模型**：子代理会话输入框旁有模型控件，选中只记录路由，不发送、不激活，下一次运行时生效。
+- **告诉模型换过**：续跑后的第一次请求会在历史里看到 `[model changed: …]`，知道自己接手的是另一个模型写的上下文。
 
 ## 安装
 
@@ -18,60 +20,45 @@
 dsh plugin --profile web add file:<path-to>/dsh-subagent-rescue-1.0.1.tgz
 ```
 
-装完重启 `dsh web`：宿主半体在启动时加载，客户端 bundle 也在启动时读进内存，刷新页面不会换版本。
+在 dsh 0.2.2-rc.5 上验证。装完重启 `dsh web`：宿主半体与客户端 bundle 都在启动时加载，刷新页面不会换版本。
 
 ## 用法
 
 ```text
-工具  subagent_rescue { session_id, provider, model, reasoning_effort?, prompt?, wait?, dry_run? }
-命令  /subagent-rescue <sessionId> <provider> <model> [effort] [--dry-run] [--nowait] [--prompt-file <path>]
-命令  /subagent-model <sessionId> <provider> <model> [effort]
+/subagent-rescue <子代理会话 id> <provider> <model> [effort]   # 换模型并续跑（需审批）
+/subagent-model  <子代理会话 id> <provider> <model> [effort]   # 只记录模型
 ```
 
-`subagent_rescue` 需要审批；`dry_run` 只读，不恢复也不投递。`/subagent-model` 与输入框旁的控件只写路由。
+`/subagent-rescue --dry-run` 只读，先看它会连到哪条路由、会话里已经有多少记录，再决定要不要真跑。主会话里的模型也能用 `subagent_rescue` 工具调用同一套能力；子代理会话的输入框旁另有模型控件。
 
-## 适用场景
+## 什么时候用得到
 
-| 故障 | 症状 | 之后怎么做 |
+| 情况 | 症状 | 怎么做 |
 | --- | --- | --- |
-| 套餐额度耗尽 | 429、`usage limit`、`GoUsageLimitError` | 换到还有额度的 provider/model 续跑 |
-| 上游不可达 | 连接被重置、长时间无响应 | 换 provider 续跑 |
-| 流被掐断 | 回合以 error 或 aborted 收尾，工作只做了一半 | 换或留原模型续跑 |
-| 模型下线 | 目录里查不到该模型 | 换到仍可用的模型 |
+| 额度用尽 | 429、`usage limit`、`GoUsageLimitError` | 换一个还有额度的 provider/model 续跑 |
+| 上游连不上 | 连接被重置、长时间没有响应 | 换 provider 续跑 |
+| 模型下线 | 目录里查不到该模型 | 换成仍可用的模型 |
 
-## 边界
+## 怎么工作
 
-| 不适用 | 原因 |
+- 路由记在会话自己的 `model/selection` 事件里：`model.select()` 写它，下一步与之后任何一次冷恢复都读它。
+- 复活走 `manager.materialize` 加 `submitMaterialized`，与官方冷恢复同一条路，父子注册与结算观察都在里面重建。
+- 子代理的切换提醒是本插件补装的 `agent/pre-step` 钩子——上游只给 web 会话创建的 agent 装它，子代理此前没有。
+
+## 限制
+
+| 限制 | 原因 |
 | --- | --- |
-| 一次性子代理（`mode=one-shot`） | 没有续存描述，无法恢复 |
+| 一次性子代理 | 没有续存状态，无法恢复 |
 | 普通会话 | 请用官方模型选择器 |
-| 没有 `parentSession` 的子代理会话 | 无法重建父子注册 |
-| 目录里不存在的 provider/model | 写入前会被拒绝 |
-| 会话写锁被其它实例占用 | 宿主拒绝，需先退出那个实例 |
-| 父会话不存在且 `resumeParent: false` | 没有可挂载的树根 |
-
-## 工作机制
-
-- 路由的唯一记录点是会话里的 `model/selection` 事件：`model.select()` 写它，下一步与任何一次冷恢复都读它。resume 时传 `agentOptions` 不足以换模型——只要会话跑过请求，记录下来的旧路由优先。
-- 复活走 `manager.materialize` 加 `submitMaterialized`，与官方冷恢复同一条路：`agents.resume`、父子注册、结算观察都在里面完成。
-- 子代理的切换提醒由本插件补装 `agent/pre-step`；上游只给 web 会话创建的 agent 装这个钩子，子代理此前没有。
-
-## 与同类插件的分工
-
-| 插件 | 负责 | 与本插件 |
-| --- | --- | --- |
-| `dsh-subagent-model-picker` | 本会话之后新建子代理的默认模型 | 互补；控件会与本插件的相邻出现 |
-| `dsh-model-dispatch` | 子代理路由锁，锁定后不可改 | 互斥，不要同装 |
-| `dsh-subagent-model-badge`、`dsh-plugin-subagent-model-route` | 只读显示子代理实际使用的模型 | 显示重复，装一个即可 |
-| `dsh-subagent-hub`、`dsh-subagent-model-scope` | 子代理模型白名单闸门 | 正交，可同装 |
-| `@jayyuen66/dsh-session-rescue` | 根会话的回合补救 | 目标不同：它不处理子代理 |
+| 父会话不存在 | 先把父会话打开，或保持 `resumeParent` 默认开启 |
+| 子代理路由已被别的插件锁定 | 以锁定方为准，本插件的切换不会生效 |
 
 ## 安全
 
 - 端点只写路由：不发送消息、不启动回合、不改新会话的默认模型。
-- 只接受 `origin=subagent` 且 `mode=continuable` 的会话；普通会话一律拒绝。
-- 模型在写入前经 `llm.resolveCallConfig` 校验，不可用不会落盘。
-- 工具调用走 `tools/pre-execute` 审批门，未经批准不会执行。
+- 只接受子代理会话，普通会话一律拒绝；模型在写入前先经目录校验，不可用不会落盘。
+- 工具调用走审批门，未经批准不会执行。
 
 ## 测试
 
@@ -79,7 +66,7 @@ dsh plugin --profile web add file:<path-to>/dsh-subagent-rescue-1.0.1.tgz
 node test/run-all.mjs
 ```
 
-六层：纯函数、上游契约、运行期形状、模型切换端点、客户端半体、真实包装载。需要已装宿主的两层在找不到宿主时自动跳过。
+七层：纯函数、上游契约、运行期形状、模型切换端点、客户端半体、真实包装载、三语 README 结构。需要已装宿主的两层在找不到宿主时自动跳过。
 
 ## 许可
 
