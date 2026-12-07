@@ -57,7 +57,6 @@ The commands and the tool are the same capability without the UI. `/subagent-res
 | One-shot subagents | no continuation state to restore |
 | Ordinary sessions | use the official model selector |
 | Parent session gone | open the parent first, or leave `resumeParent` at its default |
-| Route already locked by another plugin | the lock wins; this plugin's switch has no effect |
 
 ## Security
 

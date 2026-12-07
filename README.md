@@ -57,7 +57,6 @@ dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/
 | 一次性子代理 | 没有续存状态，无法恢复 |
 | 普通会话 | 请用官方模型选择器 |
 | 父会话不存在 | 先把父会话打开，或保持 `resumeParent` 默认开启 |
-| 子代理路由已被别的插件锁定 | 以锁定方为准，本插件的切换不会生效 |
 
 ## 安全
 
