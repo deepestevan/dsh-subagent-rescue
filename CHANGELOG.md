@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.0.1
+
+Fixes the model control so it can load the catalog. No configuration change.
+
+| Area | Before | Now |
+| --- | --- | --- |
+| Client control | opening the menu failed with `cannot get property "remote.session" without inject` | the client declares `remote.session` and lists models |
+| Error copy | a failed catalog load was reported as "switch failed" | loading failures carry their own message |
+| Package | README and LICENSE were not shipped | `README*`, `LICENSE` and this file are part of the package |
+
+Restart `dsh web` after installing: the client bundle is read into memory at startup, so reloading the page alone keeps the old bytes.
+
+## 1.0.0
+
+First published version: rescue for stopped subagents, plus a model control inside subagent sessions. No configuration required.
+
+| Capability | Behaviour |
+| --- | --- |
+| Rescue | revive a continuable subagent on another provider/model, keeping its context, its tool history and the parent/child registration |
+| Model control | choose provider, model and reasoning effort beside the subagent composer; the route is recorded, nothing is sent or started |
+| Switch notice | the subagent's next request sees a `[model changed: …]` line describing the route change |
+| Entry points | `subagent_rescue` tool (approval-gated), `/subagent-rescue`, `/subagent-model`, and `POST /dsh-subagent-rescue/model` |
+
+The route is written as the session's `model/selection` event, which is what the host reads on the next step and on any later cold resume.

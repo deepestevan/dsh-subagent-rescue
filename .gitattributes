@@ -1,0 +1,3 @@
+# 仓库内统一 LF；.bat 若有需单独声明为 CRLF。
+* text=auto eol=lf
+*.bat text eol=crlf

@@ -1,0 +1,46 @@
+{
+  "name": "dsh-subagent-rescue",
+  "version": "1.0.1",
+  "type": "module",
+  "description": "Continue a stopped DSH subagent on another provider/model, and switch a subagent session's model from its own composer.",
+  "license": "MIT",
+  "main": "main.js",
+  "exports": {
+    ".": "./main.js",
+    "./client": "./src/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "main.js",
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "README.ja.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run-all.mjs",
+    "check": "node scripts/verify-readme-structure.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "subagent",
+    "rescue",
+    "model-selection"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

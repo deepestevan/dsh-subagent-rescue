@@ -1,0 +1,14 @@
+# 开发期产物与本地样本，不进仓库。
+node_modules/
+*.tgz
+
+# 交接记录与真实会话取证（含本机路径、会话 id、私有项目内容）。
+HANDOFF-*.md
+rescue-prompts/
+rescue-calls-*.json
+
+# 编辑器与系统文件。
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

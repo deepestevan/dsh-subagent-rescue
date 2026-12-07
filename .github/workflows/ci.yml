@@ -1,0 +1,17 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # 无运行时依赖，不需要安装步骤。
+      # 需要已装宿主的两层（上游契约、真实包装载）在没有宿主时自行 SKIP。
+      - run: node test/run-all.mjs
