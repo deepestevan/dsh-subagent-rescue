@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+Marketplace-ready package metadata, plus one README correction. No configuration change.
+
+| Area | Before | Now |
+| --- | --- | --- |
+| Package compatibility | no `engines.dsh`, so the package looked installable on hosts it cannot run on | declares `>=0.2.2-rc.1 <0.3.0`; the plugin index and the installer both read it |
+| README, all three languages | a route-lock conflict with another plugin was listed as a limit | removed: plugin-to-plugin compatibility is not this plugin's promise |
+| Install instructions | pointed at the v1.0.1 archive | point at v1.0.2 |
+
 ## 1.0.1
 
 Fixes the model control so it can load the catalog. No configuration change.

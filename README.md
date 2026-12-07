@@ -17,10 +17,10 @@
 ## 安装
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.1.tar.gz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.2.tar.gz
 ```
 
-在 dsh 0.2.2-rc.5 上验证。装完重启 `dsh web`：宿主半体与客户端 bundle 都在启动时加载，刷新页面不会换版本。
+要求 dsh >=0.2.2-rc.1（`engines.dsh`），在 0.2.2-rc.5 上验证。装完重启 `dsh web`：宿主半体与客户端 bundle 都在启动时加载，刷新页面不会换版本。
 
 ## 用法
 
