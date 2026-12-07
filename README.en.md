@@ -24,12 +24,17 @@ Verified on dsh 0.2.2-rc.5. Restart `dsh web` afterwards: the host half and the 
 
 ## Usage
 
-```text
-/subagent-rescue <child session id> <provider> <model> [effort]   # switch and continue (approval required)
-/subagent-model  <child session id> <provider> <model> [effort]   # record the route only
-```
+Three ways in, from least work to most manual:
 
-`/subagent-rescue --dry-run` is read-only: it shows which route the rescue would use, and what the session already records, before anything runs. The main session can call the same capability through the `subagent_rescue` tool; the subagent composer carries a model control of its own.
+| Entry | How | When |
+| --- | --- | --- |
+| Subagent composer | pick provider/model in the control beside the input, then send a message in that same composer — the run starts only when the message is sent | you have the subagent session open |
+| Main session, one sentence | "move that subagent to ollama-cloud/deepseek-v4.1-flash and finish the job"; the main session calls `subagent_rescue` and you approve it | you are in the main session and do not want to look up a session id |
+| Commands | `/subagent-model <id> <provider> <model>` records the route; `/subagent-rescue <id> <provider> <model>` switches and continues | scripts, or a host without the UI |
+
+The first two are the everyday paths. The control only records a route; what actually starts the work is the message you send in the subagent composer — picking a model neither sends nor opens a turn.
+
+The commands and the tool are the same capability without the UI. `/subagent-rescue --dry-run` is read-only: it shows which route the rescue would use and what the session already records, before anything runs.
 
 ## When it applies
 

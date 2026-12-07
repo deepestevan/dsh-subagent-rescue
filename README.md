@@ -24,12 +24,17 @@ dsh plugin --profile web add file:<path-to>/dsh-subagent-rescue-1.0.1.tgz
 
 ## 用法
 
-```text
-/subagent-rescue <子代理会话 id> <provider> <model> [effort]   # 换模型并续跑（需审批）
-/subagent-model  <子代理会话 id> <provider> <model> [effort]   # 只记录模型
-```
+三种入口，从最省事到最手动：
 
-`/subagent-rescue --dry-run` 只读，先看它会连到哪条路由、会话里已经有多少记录，再决定要不要真跑。主会话里的模型也能用 `subagent_rescue` 工具调用同一套能力；子代理会话的输入框旁另有模型控件。
+| 入口 | 怎么做 | 什么时候用 |
+| --- | --- | --- |
+| 子代理会话界面 | 点输入框旁的模型控件选 provider/model，再在同一个输入框发一句「继续」——消息发出时才真正激活 | 你正开着那个子代理会话 |
+| 主会话里说一句 | 「把那个子代理换到 ollama-cloud/deepseek-v4.1-flash，接着做完」，主会话调 `subagent_rescue`，你点批准 | 你在主会话，不想去找会话 id |
+| 命令 | `/subagent-model <id> <provider> <model>` 只记录路由；`/subagent-rescue <id> <provider> <model>` 换模型并续跑 | 写脚本，或没有 UI 的宿主 |
+
+前两种是日常用法：选择器只记录路由，真正让它动起来的是你在子代理输入框里发出的那条消息——选模型不会自动发送，也不会自动建回合。
+
+命令和工具是同一套能力的直连形式。`/subagent-rescue --dry-run` 只读，先看它会连到哪条路由、会话里已经留下了什么记录，再决定要不要真跑。
 
 ## 什么时候用得到
 
