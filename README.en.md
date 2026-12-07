@@ -17,7 +17,7 @@ Rescue does not start over: it continues the same session on another provider/mo
 ## Install
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/releases/download/v1.0.1/dsh-subagent-rescue-1.0.1.tgz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.1.tar.gz
 ```
 
 Verified on dsh 0.2.2-rc.5. Restart `dsh web` afterwards: the host half and the client bundle both load at startup, so reloading the page does not change the version.
