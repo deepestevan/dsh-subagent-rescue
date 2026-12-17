@@ -17,7 +17,7 @@
 ## 安装
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.3.tar.gz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.4.tar.gz
 ```
 
 要求 dsh >=0.2.2-rc.1 <0.4.0（`engines.dsh`），在 0.3.0-rc.3 上验证。装完重启 `dsh web`：宿主半体与客户端 bundle 都在启动时加载，刷新页面不会换版本。
@@ -29,7 +29,7 @@ dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/
 | 入口 | 怎么做 | 什么时候用 |
 | --- | --- | --- |
 | 子代理会话界面 | 点输入框旁的模型控件选 provider/model，再在同一个输入框发一句「继续」——消息发出时才真正激活 | 你正开着那个子代理会话 |
-| 主会话里说一句 | 「把那个子代理换到 ollama-cloud/deepseek-v4.1-flash，接着做完」，主会话调 `subagent_rescue`，你点批准 | 你在主会话，不想去找会话 id |
+| 主会话里说一句 | 「把那个子代理换到 ollama-cloud/deepseek-v4.1-flash，接着做完」，主会话调 `subagent_rescue`：审批策略为 `ask` 的会话你点批准，`danger-full-access` 预设不弹窗、直接执行 | 你在主会话，不想去找会话 id |
 | 命令 | `/subagent-model <id> <provider> <model>` 只记录路由；`/subagent-rescue <id> <provider> <model>` 换模型并续跑 | 写脚本，或没有 UI 的宿主 |
 
 前两种是日常用法：选择器只记录路由，真正让它动起来的是你在子代理输入框里发出的那条消息——选模型不会自动发送，也不会自动建回合。
@@ -62,7 +62,7 @@ dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/
 
 - 端点只写路由：不发送消息、不启动回合、不改新会话的默认模型。
 - 只接受子代理会话，普通会话一律拒绝；模型在写入前先经目录校验，不可用不会落盘。
-- 工具调用走审批门，未经批准不会执行。
+- 工具调用走审批门：审批策略为 `ask` 时需你点批准；`never`（`danger-full-access` 预设）下不弹窗、直接执行。
 
 ## 测试
 

@@ -304,6 +304,18 @@ check('插件按 inheritedEventCount 切片事件（fork 型会话含继承事�
 })
 
 // ---------------------------------------------------------------------------
+console.log('\n[5.5] 审批策略契约（0.3.0-rc.3：never 下 ask 直接判 rejected，没有弹窗）')
+check('ApprovalService 的 overrideOf 公开可读；never 策略在 decide() 里短路成 rejected', () => {
+  const code = src('dsh-user-approval', 'lib/index.js')
+  assert(/super\(ctx, "approval"\)/.test(code), 'approval 服务名变了')
+  assert(/if \(this\.effectivePolicy\(session\) === "never"\) return "rejected";/.test(code),
+    'never 策略不再短路为 rejected —— 审批门假设需复核')
+  const types = src('dsh-user-approval', 'lib/types/index.d.ts')
+  assert(/overrideOf\(session: Session\): ApprovalPolicy \| undefined;/.test(types), 'overrideOf 不再公开 —— 读策略的入口变了')
+  return 'never → rejected（无弹窗）；overrideOf 可读会话策略'
+})
+
+// ---------------------------------------------------------------------------
 console.log('\n[6] 关键调用形状 D：私有 API 依赖（无公开替代者）')
 for (const [pkg, prop, where] of [
   ['dsh-agent', 'store', 'lib/types/index.d.ts'],

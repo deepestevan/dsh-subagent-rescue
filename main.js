@@ -769,6 +769,27 @@ function installHttp(ctx) {
 // 工具注册
 // ---------------------------------------------------------------------------
 
+/**
+ * 当前会话的审批策略（ask / never）。
+ * 0.3.0-rc.3 的 ApprovalService.decide() 在策略为 never 时直接返回 rejected（不进 answerer
+ * waterfall、不弹窗）；此时插件再返回 { kind:'ask' } 只会被宿主当成 "the user rejected" 拦掉。
+ * 读会话的 approval/policy 覆盖（public overrideOf）→ 配置默认 → 'ask'。
+ */
+function approvalPolicyOf(ctx, agent) {
+  try {
+    const approval = ctx.get('approval')
+    if (!approval) return 'ask'
+    const session = agent?.session
+    if (session && typeof approval.overrideOf === 'function') {
+      const override = approval.overrideOf(session)
+      if (override === 'ask' || override === 'never') return override
+    }
+    const configured = approval.config?.policy
+    if (configured === 'ask' || configured === 'never') return configured
+  } catch { /* 读不到策略时保持审批门 */ }
+  return 'ask'
+}
+
 export function apply(ctx, config) {
   const allowedRoutes = config?.allowedRoutes
   const resumeParent = config?.resumeParent !== false
@@ -787,11 +808,15 @@ export function apply(ctx, config) {
 
   // 【用户强制·2026-09-13】抢救审批门：subagent_rescue 一律返回 ask，须用户在审批弹窗
   // 显式批准才执行。未经用户指令的擅自调用会被拦截，并作为"汇报+建议"呈现给用户。
+  // 例外（2026-12-18，rc.3）：审批策略为 never（danger-full-access 预设）时宿主不弹窗、
+  // 直接判 rejected（ApprovalService.decide），ask 只会被当成 "the user rejected" 拦掉；
+  // 该预设本身就是「无审批提示」，所以这时放行（next()），其余策略照旧 ask。
   // 注意：pre-execute 载荷的参数在 exec.arguments（permission-gate 同源读法）。
   ctx.on('tools/pre-execute', (exec, next) => {
     if (exec?.name === 'subagent_rescue') {
       const a = exec?.arguments ?? {}
       if (a.dry_run === true) return next() // 只读探测不惊动审批门
+      if (approvalPolicyOf(ctx, exec?.agent) === 'never') return next()
       const target = typeof a.session_id === 'string' && a.session_id ? a.session_id : '（未识别）'
       const route = [a.provider, a.model].filter((v) => typeof v === 'string' && v).join('/') || '（未指定）'
       const promptHint = typeof a.prompt === 'string' && a.prompt ? `\n提示词：${a.prompt.slice(0, 80)}${a.prompt.length > 80 ? '…' : ''}` : ''
@@ -803,7 +828,7 @@ export function apply(ctx, config) {
 
   const tool = {
     name: 'subagent_rescue',
-    description: '抢救一个已结束/已失败的子代理会话，或给已存活的子代理会话续跑一个回合：经续存管理器恢复（保留父子注册，send_message 通道可用），换成指定的 provider/model，并 steer 续跑。官方 GUI 不支持子代理会话换模型/恢复，本工具绕开该限制并保留原会话上下文。只接受 origin=subagent 的会话；wait=true 时阻塞到该回合结束（上限 10 分钟）；dry_run=true 时只报告宿主形状与救援计划（只读，不需审批）。【调用纪律·用户强制】仅当用户显式指令要求抢救该特定会话时才可调用本工具；未经用户指令，严禁擅自调用——应改为在对话中汇报子代理状态并建议抢救方案（候选模型/路由）。本工具调用会触发审批弹窗，未经用户批准不会执行。',
+    description: '抢救一个已结束/已失败的子代理会话，或给已存活的子代理会话续跑一个回合：经续存管理器恢复（保留父子注册，send_message 通道可用），换成指定的 provider/model，并 steer 续跑。官方 GUI 不支持子代理会话换模型/恢复，本工具绕开该限制并保留原会话上下文。只接受 origin=subagent 的会话；wait=true 时阻塞到该回合结束（上限 10 分钟）；dry_run=true 时只报告宿主形状与救援计划（只读，不需审批）。【调用纪律·用户强制】仅当用户显式指令要求抢救该特定会话时才可调用本工具；未经用户指令，严禁擅自调用——应改为在对话中汇报子代理状态并建议抢救方案（候选模型/路由）。审批策略为 ask 的会话会弹窗需用户批准；never（danger-full-access 预设）下不弹窗、直接执行。',
     parameters: paramsToJsonSchema({
       session_id: { type: 'string', required: true, description: '目标子代理会话 id（session-<uuid> 或裸 uuid）' },
       provider: { type: 'string', required: true, description: '新 provider id（如 opencode-zen / volcengine / ollama-cloud）' },

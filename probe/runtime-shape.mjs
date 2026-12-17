@@ -269,6 +269,24 @@ console.log('\n[B] pre-execute 审批门行为')
     assert(d === sentinel, `未放行 dry_run，得到 ${JSON.stringify(d)}`)
     return '放行'
   })
+  check('审批策略 never（danger-full-access 预设）时放行：宿主不弹窗、ask 只会被判 rejected', () => {
+    const c = makeCtx({ approval: { overrideOf: () => 'never', config: { policy: 'never' } } })
+    plugin.apply(c, {})
+    const g = c.registered.listeners.find((x) => x.ev === 'tools/pre-execute').fn
+    const sentinel = { kind: 'allow' }
+    const d = g({ name: 'subagent_rescue', arguments: { session_id: 's-1', provider: 'p', model: 'm' }, agent: { session: {} } }, () => sentinel)
+    assert(d === sentinel, `未放行 never 策略，得到 ${JSON.stringify(d)}`)
+    return 'next() 放行'
+  })
+  check('审批策略 ask 时仍返回 {kind:"ask"}', () => {
+    const c = makeCtx({ approval: { overrideOf: () => 'ask', config: { policy: 'ask' } } })
+    plugin.apply(c, {})
+    const g = c.registered.listeners.find((x) => x.ev === 'tools/pre-execute').fn
+    const d = g({ name: 'subagent_rescue', arguments: { session_id: 's-1', provider: 'p', model: 'm' }, agent: { session: {} } }, () => { throw new Error('不应调用 next') })
+    assert(d?.kind === 'ask', `kind=${d?.kind}`)
+    assert(d.reason.includes('s-1'), 'reason 未含目标会话')
+    return "kind='ask'"
+  })
 }
 
 // ---------- C. 工具 execute 的门禁 ----------

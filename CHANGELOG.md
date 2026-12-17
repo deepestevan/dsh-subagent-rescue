@@ -1,12 +1,13 @@
 # Changelog
 
-## 1.0.3
+## 1.0.4
 
 Runs on dsh 0.3.0-rc.3. No configuration change.
 
 | Area | Before | Now |
 | --- | --- | --- |
 | Host compatibility | `engines.dsh` declared `>=0.2.2-rc.1 <0.3.0` | `>=0.2.2-rc.1 <0.4.0`; rescue and model switching re-checked against 0.3.0-rc.3 |
+| Rescue approval gate | the ask was handed to the host, but on 0.3.0-rc.3 an approval policy of `never` (the danger-full-access preset) rejects every ask before any prompt appears, so the tool could never run in that preset | the gate reads the session policy: `ask` still prompts, `never` runs the rescue directly, matching the preset's no-prompt stance |
 | Rescue in a full subagent tree | `materialize` left `maintenance` unset | passes `maintenance: false`: the revived child holds a capacity slot and emits lifecycle events like a normal cold resume. Maintenance mode (used when picking a model) does neither and refuses to accept a message |
 | Checks | contract probe asserted 0.2.2-rc.5 source spellings | follows 0.3.0-rc.3 shapes (`sessions` service now in `dsh-session-store`, `restorationOptions`, `agents.resume`) |
 

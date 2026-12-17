@@ -17,7 +17,7 @@ Rescue does not start over: it continues the same session on another provider/mo
 ## Install
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.3.tar.gz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.4.tar.gz
 ```
 
 Requires dsh >=0.2.2-rc.1 <0.4.0 (`engines.dsh`); verified on 0.3.0-rc.3. Restart `dsh web` afterwards: the host half and the client bundle both load at startup, so reloading the page does not change the version.
@@ -29,7 +29,7 @@ Three ways in, from least work to most manual:
 | Entry | How | When |
 | --- | --- | --- |
 | Subagent composer | pick provider/model in the control beside the input, then send a message in that same composer — the run starts only when the message is sent | you have the subagent session open |
-| Main session, one sentence | "move that subagent to ollama-cloud/deepseek-v4.1-flash and finish the job"; the main session calls `subagent_rescue` and you approve it | you are in the main session and do not want to look up a session id |
+| Main session, one sentence | "move that subagent to ollama-cloud/deepseek-v4.1-flash and finish the job"; the main session calls `subagent_rescue`: an ask-policy session asks you to approve, the danger-full-access preset runs it without a prompt | you are in the main session and do not want to look up a session id |
 | Commands | `/subagent-model <id> <provider> <model>` records the route; `/subagent-rescue <id> <provider> <model>` switches and continues | scripts, or a host without the UI |
 
 The first two are the everyday paths. The control only records a route; what actually starts the work is the message you send in the subagent composer — picking a model neither sends nor opens a turn.
@@ -62,7 +62,7 @@ The commands and the tool are the same capability without the UI. `/subagent-res
 
 - The endpoint writes a route only: it sends nothing, starts no turn, and leaves the new-session default alone.
 - Only subagent sessions are accepted; ordinary sessions are refused. A model is checked against the catalog before anything is written.
-- Tool calls run behind the approval gate; nothing executes without approval.
+- Tool calls run behind the approval gate: an ask-policy session needs your approval; under `never` (the danger-full-access preset) there is no prompt and the call runs directly.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-rescue",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "description": "Continue a stopped DSH subagent on another provider/model, and switch a subagent session's model from its own composer.",
   "license": "MIT",
