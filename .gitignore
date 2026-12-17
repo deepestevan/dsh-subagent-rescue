@@ -4,6 +4,7 @@ node_modules/
 
 # 交接记录与真实会话取证（含本机路径、会话 id、私有项目内容）。
 HANDOFF-*.md
+FINDINGS-*.md
 rescue-prompts/
 rescue-calls-*.json
 

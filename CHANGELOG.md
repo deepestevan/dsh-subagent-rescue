@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3
+
+Runs on dsh 0.3.0-rc.3. No configuration change.
+
+| Area | Before | Now |
+| --- | --- | --- |
+| Host compatibility | `engines.dsh` declared `>=0.2.2-rc.1 <0.3.0` | `>=0.2.2-rc.1 <0.4.0`; rescue and model switching re-checked against 0.3.0-rc.3 |
+| Rescue in a full subagent tree | `materialize` left `maintenance` unset | passes `maintenance: false`: the revived child holds a capacity slot and emits lifecycle events like a normal cold resume. Maintenance mode (used when picking a model) does neither and refuses to accept a message |
+| Checks | contract probe asserted 0.2.2-rc.5 source spellings | follows 0.3.0-rc.3 shapes (`sessions` service now in `dsh-session-store`, `restorationOptions`, `agents.resume`) |
+
 ## 1.0.2
 
 Marketplace-ready package metadata, plus one README correction. No configuration change.

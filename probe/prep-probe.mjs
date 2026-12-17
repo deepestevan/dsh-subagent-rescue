@@ -66,7 +66,7 @@ console.log('\n[2] 服务名存在性（插件用 ctx.get 逐个取）')
 const SERVICE_OWNERS = {
   sessionQuery: 'dsh-session-query',
   agents: 'dsh-agent',
-  sessions: 'dsh-session',
+  sessions: 'dsh-session-store',
   subagents: 'dsh-subagent',
   tools: 'dsh-tools',
   commands: 'dsh-commands',
@@ -92,8 +92,10 @@ check('上游 materialize 首行就是 assertAdmitting(inputs.root)（缺 root =
 })
 check('上游 materialize 的 local 复活分支走 agents.resume({resumeSessionId, agentOptions})', () => {
   const code = src('dsh-subagent', 'lib/index.js')
-  assert(/await this\.ownerCtx\.agents\.resume\(\{/.test(code), '未见 agents.resume 调用')
-  assert(/resumeSessionId: childId/.test(code), '未见 resumeSessionId: childId')
+  // 0.3.0-rc.3 写法：先组装 options，再 agents.resume({ ...options, resumeSessionId: childId })
+  assert(/const agents = this\.ownerCtx\.agents;/.test(code), '未见 ownerCtx.agents')
+  assert(/agentOptions: inputs\.agentOptions,\s*signal: inputs\.signal/.test(code), '未见 options 的 agentOptions/signal')
+  assert(/await agents\.resume\(\{\s*\.\.\.options,\s*resumeSessionId: childId\s*\}\)/.test(code), '未见 agents.resume({...options, resumeSessionId: childId})')
   return 'create===undefined → agents.resume'
 })
 check('上游 submitMaterialized 才是「投递 + accept」的成对入口', () => {
@@ -112,10 +114,11 @@ check('官方冷恢复（restoreTarget）用同一套入参：kind/childId/root/
   const at = code.indexOf('async restoreTarget(')
   assert(at >= 0, '未找到 restoreTarget')
   const body = code.slice(at, at + 2600)
-  for (const needle of ['kind: "local"', 'childId,', 'provider: descriptor.provider', 'root,', 'ancestors,', 'path,', 'agentOptions: {']) {
+  // 0.3.0-rc.3：agentOptions 是先算好的局部变量（简写键），并且多了一个 maintenance 键
+  for (const needle of ['kind: "local"', 'childId,', 'provider: descriptor.provider', 'root,', 'ancestors,', 'path,', 'agentOptions,', 'maintenance: maintenanceSelection !== void 0']) {
     assert(body.includes(needle), `restoreTarget 的 materialize 入参缺 ${needle}`)
   }
-  return 'restoreTarget：materialize({kind:"local", childId, provider, root, ancestors, path, agentOptions, composition, signal})'
+  return 'restoreTarget：materialize({kind:"local", childId, provider, root, ancestors, path, agentOptions, composition, signal, maintenance})'
 })
 check('startActivation 要求顶层 spec.parent（0.5.0 放进 spec.request 就是错的）', () => {
   const code = src('dsh-subagent', 'lib/index.js')
@@ -134,7 +137,7 @@ check('插件按 rc.5 形状调用 materialize，并成对调用 submitMateriali
   const to = code.indexOf('activation = await host.manager.materialize(', from)
   assert(to > from, '未找到 manager.materialize 调用')
   const block = code.slice(from, to)
-  for (const needle of ["kind: 'local'", 'root: ancestry.root', 'ancestors: ancestry.ancestors', 'path: ancestry.path', 'agentOptions', 'signal: abort']) {
+  for (const needle of ["kind: 'local'", 'root: ancestry.root', 'ancestors: ancestry.ancestors', 'path: ancestry.path', 'agentOptions', 'signal: abort', 'maintenance: false']) {
     assert(block.includes(needle), `rc.5 入参缺 ${needle}`)
   }
   assert(code.includes('submitMaterialized('), '未调用 submitMaterialized（投递后必须 accept）')
@@ -272,9 +275,15 @@ check('上游 prompt 经公开入口分派，且冷恢复链路仍在', () => {
 console.log('\n[5] 调用形状 C：descriptor 字段语义 + inheritedEventCount 切片')
 check('官方冷恢复 provider 取自 descriptor.agentProvider（驱动名 vs 模型的分野）', () => {
   const code = src('dsh-subagent', 'lib/index.js')
-  const ok = /\.\.\.descriptor\.agentProvider !== void 0 \? \{ provider: descriptor\.agentProvider \}/.test(code)
-  assert(ok, '官方 coldResume 未把 agentProvider 映射到 agentOptions.provider —— 需人工复核')
-  return '官方：agentOptions.provider ← descriptor.agentProvider'
+  // 0.3.0-rc.3：映射收进 restorationOptions(descriptor, recorded, selecting)
+  const at = code.indexOf('function restorationOptions(')
+  assert(at >= 0, '未找到 restorationOptions')
+  const body = code.slice(at, at + 700)
+  assert(/const \{ agentProvider: provider, agentModel: model, agentReasoningEffort: reasoningEffort \} = descriptor;/.test(body),
+    'restorationOptions 未从 descriptor 解构 agentProvider/agentModel —— 需人工复核')
+  assert(/\.\.\.provider === void 0 \? \{\} : \{ provider \}/.test(body),
+    'restorationOptions 未把 agentProvider 映射到 provider —— 需人工复核')
+  return '官方：agentOptions.provider ← descriptor.agentProvider（经 restorationOptions）'
 })
 check('插件把 descriptor.provider 当「派发驱动名」传给 materialize（语义正确）', () => {
   const code = readFileSync(new URL('../main.js', import.meta.url), 'utf8')
@@ -299,8 +308,9 @@ console.log('\n[6] 关键调用形状 D：私有 API 依赖（无公开替代者
 for (const [pkg, prop, where] of [
   ['dsh-agent', 'store', 'lib/types/index.d.ts'],
   ['dsh-agent', 'detachEntered', 'lib/types/index.d.ts'],
-  ['dsh-session', 'store', 'lib/types/index.d.ts'],
-  ['dsh-session', 'detachEntered', 'lib/types/index.d.ts'],
+  // 0.3.0-rc.3：sessions 服务从 dsh-session 搬到 dsh-session-store，两个私有成员随包走
+  ['dsh-session-store', 'store', 'lib/types/index.d.ts'],
+  ['dsh-session-store', 'detachEntered', 'lib/types/index.d.ts'],
   // 0.2.1 起 continuations 已不存在（换模型改用公开 startActivation），故不再列。
 ]) {
   check(`${pkg} 的 ${prop} 在 .d.ts 中被声明为 private`, () => {
@@ -342,12 +352,13 @@ check('SubagentSendMessageOptions 只有 signal（→ 公开 sendMessage 换不�
 })
 check('官方冷恢复的模型来自持久化 descriptor（agentProvider/agentModel），非调用方', () => {
   const code = src('dsh-subagent', 'lib/index.js')
-  // 上游原文（每行末尾是逗号，不是右括号——易错点）：
-  //   ...descriptor.agentProvider !== void 0 ? { provider: descriptor.agentProvider } : {},
-  //   ...descriptor.agentModel !== void 0 ? { model: descriptor.agentModel } : {},
-  const ok = /\.\.\.descriptor\.agentModel !== void 0 \? \{ model: descriptor\.agentModel \}/.test(code)
-  assert(ok, '未找到 agentModel 映射 —— 结论需复核')
-  return 'agentOptions.model ← descriptor.agentModel'
+  // 0.3.0-rc.3：同 [5]，走 restorationOptions
+  const at = code.indexOf('function restorationOptions(')
+  assert(at >= 0, '未找到 restorationOptions')
+  const body = code.slice(at, at + 700)
+  assert(/agentModel: model/.test(body), 'restorationOptions 未取 agentModel')
+  assert(/\.\.\.model === void 0 \? \{\} : \{ model \}/.test(body), 'restorationOptions 未把 agentModel 映射到 model')
+  return 'agentOptions.model ← descriptor.agentModel（经 restorationOptions）'
 })
 
 // ---------------------------------------------------------------------------

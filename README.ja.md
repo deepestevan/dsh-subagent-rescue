@@ -17,10 +17,10 @@
 ## インストール
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.2.tar.gz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.3.tar.gz
 ```
 
-dsh >=0.2.2-rc.1 が必要です（`engines.dsh`）。0.2.2-rc.5 で検証済みです。インストール後に `dsh web` を再起動してください。ホスト側もクライアントのバンドルも起動時に読み込まれるため、ページの再読み込みではバージョンは変わりません。
+dsh >=0.2.2-rc.1 <0.4.0 が必要です（`engines.dsh`）。0.3.0-rc.3 で検証済みです。インストール後に `dsh web` を再起動してください。ホスト側もクライアントのバンドルも起動時に読み込まれるため、ページの再読み込みではバージョンは変わりません。
 
 ## 使い方
 

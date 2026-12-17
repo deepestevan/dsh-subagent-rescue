@@ -383,6 +383,9 @@ async function rescueSubagentCore(ctx, opts, signal) {
     const ancestry = await resolveAncestry(host, observation, parent, root, abort)
 
     if (canMaterialize) {
+      // 0.3.0-rc.3 起 materialize 认 `maintenance`：true 只给「选模型」的冷恢复用（不占容量槽、
+      // 不发 subagent/start|end，而且 submitMaterialized 会拒绝投递）。抢救要投递消息并照常跑回合，
+      // 必须走普通路径；显式写 false 让契约对齐（判据是 `=== true`，false 与省略等效）。
       const inputs = host.materializeShape === 'root'
         // 0.2.2+：树根 + 创建谱系（缺一项就是 undefined.id）
         ? {
@@ -395,6 +398,7 @@ async function rescueSubagentCore(ctx, opts, signal) {
             agentOptions,
             composition,
             signal: abort,
+            maintenance: false,
           }
         // 0.2.1：parent 形状（保留兼容；当前宿主不会走到这里）
         : {

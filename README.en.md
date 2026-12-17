@@ -17,10 +17,10 @@ Rescue does not start over: it continues the same session on another provider/mo
 ## Install
 
 ```shell
-dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.2.tar.gz
+dsh plugin --profile web add https://github.com/deepestevan/dsh-subagent-rescue/archive/refs/tags/v1.0.3.tar.gz
 ```
 
-Requires dsh >=0.2.2-rc.1 (`engines.dsh`); verified on 0.2.2-rc.5. Restart `dsh web` afterwards: the host half and the client bundle both load at startup, so reloading the page does not change the version.
+Requires dsh >=0.2.2-rc.1 <0.4.0 (`engines.dsh`); verified on 0.3.0-rc.3. Restart `dsh web` afterwards: the host half and the client bundle both load at startup, so reloading the page does not change the version.
 
 ## Usage
 
